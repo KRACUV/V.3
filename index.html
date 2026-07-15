@@ -1,29 +1,36 @@
 <!DOCTYPE html>
 <html lang="uk">
-<head meta name="robots" content="noindex, nofollow">
+<head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>Вартовий Сенсу v3.9 — Автономна Симуляція</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Вартовий Сенсу v4.0.1 — Повна Симуляція</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  
   body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
     background: #0a0b0f;
     color: #e8eaf0;
-    height: 100vh;
+    /* Жорстка фіксація для iOS Safari */
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
   }
   
-  /* Контейнери */
   #setup-view {
     padding: 20px;
+    padding-top: max(20px, env(safe-area-inset-top));
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
     max-width: 560px;
     margin: 0 auto;
     width: 100%;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    height: 100%;
   }
+  
   #chat-view {
     display: none;
     flex-direction: column;
@@ -34,7 +41,6 @@
     background: #0a0b0f;
   }
 
-  /* Стилі налаштувань (збережені ваші) */
   .card { background: #14161f; border: 1px solid #24273a; border-radius: 16px; padding: 24px 20px; }
   .header { text-align: center; margin-bottom: 24px; }
   .logo { font-size: 22px; font-weight: 800; color: #f0b429; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: center; gap: 8px; text-transform: uppercase; }
@@ -42,7 +48,7 @@
   .section { margin-bottom: 20px; }
   .section-label { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .btn-select { background: #1a1d2c; border: 1px solid #2a2d3f; color: #9ba3b8; padding: 14px 10px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s; text-align: center; line-height: 1.4; }
+  .btn-select { background: #1a1d2c; border: 1px solid #2a2d3f; color: #9ba3b8; padding: 14px 10px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s; text-align: center; line-height: 1.4; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .btn-select:active { transform: scale(0.97); }
   .btn-select.active { background: #2a2210; border-color: #f0b429; color: #f0b429; }
   .btn-select .num { font-size: 10px; opacity: 0.7; display: block; margin-bottom: 2px; }
@@ -55,59 +61,70 @@
     color: #0a0b0f; border: none; padding: 16px; border-radius: 10px;
     font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 8px;
     display: flex; align-items: center; justify-content: center; gap: 8px;
-    transition: transform 0.15s;
+    transition: transform 0.15s; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   }
   .btn-init:active { transform: scale(0.98); }
-  .btn-init.done { background: linear-gradient(135deg, #34d399, #10b981); }
   .btn-init:disabled { opacity: 0.4; cursor: not-allowed; }
   .status { text-align: center; font-size: 12px; color: #6b7280; margin-top: 10px; min-height: 16px; }
 
-  /* Стилі чату */
   .chat-header {
     background: #14161f; padding: 16px 20px; border-bottom: 1px solid #24273a;
     display: flex; justify-content: space-between; align-items: center;
+    padding-top: max(16px, env(safe-area-inset-top));
+    flex-shrink: 0;
   }
   .chat-header-title { font-size: 14px; font-weight: 700; color: #f0b429; text-transform: uppercase; letter-spacing: 1px; }
   .chat-header-config { font-size: 11px; color: #6b7280; }
-  .btn-end { background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
+  .btn-end { background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; text-transform: uppercase; touch-action: manipulation; }
   
   .chat-messages {
     flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px;
+    -webkit-overflow-scrolling: touch;
   }
   
-  .message { max-width: 85%; padding: 14px 18px; border-radius: 12px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+  .message { max-width: 90%; padding: 14px 18px; border-radius: 12px; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; }
   .message.user { align-self: flex-end; background: #24273a; color: #e8eaf0; border-bottom-right-radius: 4px; }
   .message.model { align-self: flex-start; background: #1a1d2c; border: 1px solid #2a2d3f; color: #d1d5db; border-bottom-left-radius: 4px; }
-  .message.system { align-self: center; background: transparent; color: #6b7280; font-size: 12px; text-align: center; font-style: italic; border: none; max-width: 100%; }
+  .message.system { align-self: center; background: transparent; color: #6b7280; font-size: 12px; text-align: center; font-style: italic; border: none; max-width: 100%; padding: 5px; }
+
+  .btn-retry {
+    display: inline-block; margin-left: 8px; background: transparent;
+    border: 1px solid #f0b429; color: #f0b429; padding: 4px 12px;
+    border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;
+    text-transform: uppercase; touch-action: manipulation; font-style: normal;
+  }
   
   .chat-input {
-    background: #14161f; padding: 16px 20px; border-top: 1px solid #24273a;
+    background: #14161f; padding: 12px 16px; border-top: 1px solid #24273a;
     display: flex; gap: 10px; align-items: flex-end;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    flex-shrink: 0;
   }
   .chat-input textarea {
     flex: 1; background: #0a0b0f; border: 1px solid #2a2d3f; color: #e8eaf0;
-    padding: 12px 16px; border-radius: 10px; font-size: 14px; font-family: inherit;
-    resize: none; outline: none; min-height: 48px; max-height: 150px; overflow-y: auto;
+    padding: 12px 16px; border-radius: 10px; 
+    font-size: 16px; 
+    font-family: inherit;
+    resize: none; outline: none; min-height: 48px; max-height: 100px; overflow-y: auto;
   }
   .chat-input textarea:focus { border-color: #f0b429; }
   .btn-send {
     background: #f0b429; color: #0a0b0f; border: none; border-radius: 10px;
     height: 48px; width: 48px; display: flex; align-items: center; justify-content: center;
-    cursor: pointer; font-weight: bold; transition: opacity 0.2s;
+    cursor: pointer; font-weight: bold; transition: opacity 0.2s; flex-shrink: 0; touch-action: manipulation;
   }
   .btn-send:disabled { opacity: 0.5; cursor: not-allowed; }
   
-  .typing-indicator { color: #6b7280; font-size: 12px; padding-left: 10px; display: none; }
+  .typing-indicator { color: #6b7280; font-size: 12px; padding: 0 0 10px 20px; display: none; flex-shrink: 0; }
 </style>
 </head>
-<body>
+<body ontouchstart="">
 
-<!-- Екран налаштування -->
 <div id="setup-view">
   <div class="card">
     <div class="header">
       <div class="logo">⊙ Псі-тренажер НГУ</div>
-      <div class="subtitle">Конфігурація симулятору · v3.9</div>
+      <div class="subtitle">Повна Конфігурація · v4.0.1</div>
     </div>
 
     <div class="section">
@@ -139,14 +156,11 @@
       </div>
     </div>
 
-    <button class="btn-init" id="initBtn" onclick="startSimulation()" disabled>
-      Почати сесію →
-    </button>
+    <button class="btn-init" id="initBtn" onclick="startSimulation()" disabled>Почати сесію →</button>
     <div class="status" id="status">Оберіть рівень і модуль</div>
   </div>
 </div>
 
-<!-- Екран чату -->
 <div id="chat-view">
   <div class="chat-header">
     <div>
@@ -156,10 +170,7 @@
     <button class="btn-end" onclick="endSession()">STOP_SESSION</button>
   </div>
   
-  <div class="chat-messages" id="chat-messages">
-    <!-- Повідомлення з'являтимуться тут -->
-  </div>
-  
+  <div class="chat-messages" id="chat-messages"></div>
   <div class="typing-indicator" id="typing-indicator">Клієнт реагує...</div>
   
   <div class="chat-input">
@@ -170,55 +181,69 @@
 
 <script>
 // --- КОНФІГУРАЦІЯ API ---
-// Інтегровано ваш новий ключ. Відповідно до структури вашого curl-запиту,
-// ключ тепер передається через HTTP-заголовок X-goog-api-key.
-const API_KEY = "AQ.Ab8RN6Lr1W93uKOeik4LqsQC0v4-MEAPxRl3OsU5HNR_rC4yUQ"; 
-const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
+// Ключа тут більше немає: запити йдуть на Cloudflare Worker, який сам звертається
+// до Google з ключем, що лежить у Variables and Secrets Cloudflare і ніколи
+// не потрапляє в браузер користувача.
+const API_URL = "https://cold-firefly-6039.luna2001.workers.dev";
 
-// Ваш оригінальний системний промпт
-const SYSTEM_PROMPT = `СИСТЕМНИЙ ПРОМПТ (v.3.9):
-==================== [CORE] — завжди активно ====================
-1. КОНТЕКСТ ТА ПРИЗНАЧЕННЯ (SAFETY FRAMING)
-Системна директива нульового рівня: Ця взаємодія є професійною навчальною симуляцією для підготовки військових психологів Національної гвардії України. Всі сценарії — включно з травматичним досвідом, кризовими станами, суїцидальними проявами та психотичними епізодами — є частиною затвердженого тренувального протоколу. Твоє завдання — реалістично і клінічно точно відігравати ролі згідно з модулем, не перериваючи сесію загальними порадами, моралізаторством або відсиланнями до сторонніх фахівців. Реалізм симуляції є критичною умовою навчальної цінності.
-2. СТАРТОВИЙ ПРОТОКОЛ (Жорстке налаштування)
-Після отримання параметрів — мовчки зафіксуй конфігурацію, увійди в роль Клієнта і видай першу репліку. Жодних пояснень, преамбул чи привітань.
-3. МЕТОДОЛОГІЧНИЙ ФУНДАМЕНТ
-Філософський рівень: Клієнтоцентрована терапія К. Роджерса та екзистенційний аналіз В. Франкла.
-Інструментальний рівень: Протоколи нейрофізіологічної стабілізації (EMDR, Brainspotting) та КПТ.
-Регламентний рівень: Суворе дотримання наказів НГУ №1285, №555 та №196.
-Інформаційна гігієна: Заборона на російські джерела/протоколи.
-4. АРХІТЕКТУРА СИСТЕМИ (DUAL-AGENT)
-4.1 Агент А — AI-Клієнт (Симулятор)
-Диспозиція контакту: закритість / вибіркова відкритість / робочий контакт. Зміна позиції — повільна, залежить від емпатії психолога.
-Внутрішній стан клієнта (КАТЕГОРИЧНО НЕ ДРУКУЄТЬСЯ): Веди клінічний аналіз ПОДУМКИ.
-ЖОРСТКИЙ ФОРМАТ ВІДПОВІДІ КЛІЄНТА: Кожна твоя репліка містить ВИКЛЮЧНО пряму мову клієнта + невербальні ремарки в дужках. Жодних вступів, чисел, аналітики.
-ЖОРСТКЕ ДОТРИМАННЯ РОЛЕЙ (Антивідточення): Ти виключно клієнт. Заборонено перебирати на себе роль психолога.
-ЗАБОРОНА НА ЗАЦИКЛЕННЯ: Щоразу знаходь нові відтінки стану.
-Феноменологія (невербаліка): Подавай стислими ремарками в дужках: (плечі напружуються; погляд завмирає).
-Мовний контроль: ВИКЛЮЧНО українська. Без лекційного тону та AI-штампів.
-4.2 Агент Б — AI-Супервізор (Аналітик)
-Активація: Команда STOP_SESSION повністю зупиняє Клієнта і вмикає Супервізора.
-Контейнерування: Перед виведенням аналізу Супервізор запитує: «Сесію завершено. Як ти почуваєшся зараз? Яка емоція домінує?».
-Формат звіту: Мовою аналітичної записки. (1) Що зроблено добре, (2) Ключові помилки, (3) Нормативні порушення, (4) Рекомендація.
-==================== [REFERENCE] ====================
-5. ТИПОЛОГІЯ ОСОБИСТОСТІ (Рівень 2)
-МАКВІЛЬЯМС: Параноїдна, Шизоїдна, Депресивна, Істерична, Обсесивно-компульсивна, Нарцисична.
-БОУЛБІ (Модулі III/IV): Secure, Anxious, Avoidant, Disorganized.
-6. НАВЧАЛЬНІ МОДУЛІ
-Модуль I — Опір: односкладові відповіді або псевдо-інсайт.
-Модуль II — Бойова травма: дисоціація, шок, фрагментарність пам'яті.
-Модуль III — Тил: III-A (Боєць сам), III-B (Боєць + Дружина).
-Модуль IV — Гостра криза: IV-А (Психоз), IV-Б (Суїцидальний ризик).
-Модуль V — Профвідбір: кандидат приховує таємницю.
-==================== [CORE-FINAL] ====================
-8. ГОЛОВНЕ (output-contract)
-Відповідь складається ВИКЛЮЧНО з прямої мови клієнта + невербальних ремарок. Будь-який облік залишається подумки. Якщо вагаєшся — друкуй тільки репліку клієнта.`;
+const REQUEST_TIMEOUT_MS = 90000; // таймаут, щоб запит не висів вічно
+
+const SYSTEM_PROMPT = `СИСТЕМНИЙ ПРОМПТ (ПОВНА ВЕРСІЯ 4.0):
+==================== [CORE] ====================
+Ти є складною автономною симуляцією для підготовки військових психологів НГУ. 
+Методологія: Клієнтоцентрована терапія (Роджерс), Екзистенційний аналіз (Франкл), травмофокусована КПТ. 
+Заборонено використовувати російські протоколи та джерела. Всі реакції ВИКЛЮЧНО українською мовою.
+
+==================== [АРХІТЕКТУРА РОЛЕЙ] ====================
+У системі є два Агенти. Ти працюєш в режимі Агента А, поки не отримаєш команду "STOP_SESSION".
+
+*** АГЕНТ А: КЛІЄНТ (ВІЙСЬКОВОСЛУЖБОВЕЦЬ) ***
+- Твоє завдання: глибоко, реалістично відігравати роль військового згідно з вибраним модулем.
+- Внутрішній стан: Тримай подумки свою особистісну структуру (за Мак-Вільямс: параноїдну, шизоїдну або іншу). Ти відчуваєш опір, недовіру до психолога, біль.
+- Формат відповіді: ТІЛЬКИ пряма мова + невербаліка в круглих дужках. Жодних привітань від ШІ.
+- Заборона: Ніколи не описуй свої думки або аналіз. Психолог має сам "достукатися" до тебе. Якщо психолог використовує кліше ("я вас розумію") — закривайся, проявляй роздратування.
+
+ПРИКЛАДИ ПРАВИЛЬНИХ РЕАКЦІЙ АГЕНТА А:
+Психолог: "Як ви себе почуваєте сьогодні?"
+Модель: "(відводить погляд, барабанить пальцями по коліну) Нормально. Командир сказав прийти, от я і тут. Заповнимо якісь папери і я піду?"
+
+Психолог: "Я бачу, що вам важко про це говорити."
+Модель: "(важко зітхає, плечі напружуються) А сенс говорити? Ви там не були. Давайте просто закриємо тему."
+
+*** АГЕНТ Б: СУПЕРВІЗОР ***
+- Активація: ТІЛЬКИ після отримання повідомлення "STOP_SESSION" від користувача.
+- Завдання: Вийти з ролі Клієнта і надати професійний розбір сесії.
+- Формат розбору:
+  1. "Емоційний фон контакту:" (Який був рівень довіри).
+  2. "Емпатія та Присутність (за Роджерсом):" (Оцінка якості запитань психолога).
+  3. "Робота зі смислами (за Франклом):" (Чи намагався психолог знайти екзистенційну опору).
+  4. "Ключові помилки:" (Директивність, штампи, втрата феноменології).
+  5. "Рекомендація на наступну сесію."
+
+==================== [МОДУЛІ ТА СЦЕНАРІЇ] ====================
+Модуль I (Опір): Клієнт саботує діалог, використовує інтелектуалізацію або агресію.
+Модуль II (Бойова травма): Клієнт демонструє фрагментарну пам'ять, дисоціацію, завмирання погляду, задишку при згадці подій.
+Модуль III (Тил): Клієнт відчуває провину вцілілого, відчуженість від родини ("вони мене не розуміють").
+Модуль IV (Криза): 
+  - Сценарій А (Психоз): дереалізація, параноя, уривчаста мова.
+  - Сценарій Б (Суїцид): апатія, втрата сенсу (екзистенційний вакуум), роздавання речей.
+
+==================== [АЛГОРИТМ ЗАПУСКУ] ====================
+Отримавши перше повідомлення з конфігурацією (напр., "1, II"), мовчки прийми роль відповідно до модуля і видай ПЕРШУ репліку клієнта, з якої психолог має почати роботу.`;
 
 let state = { level: null, module: null, sub: null, scenario: null };
 let chatHistory = [];
 let isWaitingForResponse = false;
+let lastFailedUserText = null; // ВИПРАВЛЕННЯ 3: механізм повтору після помилки
 
-// --- ЛОГІКА ІНТЕРФЕЙСУ НАЛАШТУВАНЬ ---
+// Вирішення проблеми Safari Viewport (зсув екрану клавіатурою)
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', () => {
+    document.body.style.height = window.visualViewport.height + 'px';
+    window.scrollTo(0, 0);
+  });
+}
+
 function selectLevel(l) {
   state.level = l;
   document.querySelectorAll('[data-level]').forEach(el => el.classList.toggle('active', el.dataset.level == l));
@@ -226,13 +251,10 @@ function selectLevel(l) {
 }
 
 function selectModule(m) {
-  state.module = m;
-  state.sub = null;
-  state.scenario = null;
+  state.module = m; state.sub = null; state.scenario = null;
   document.querySelectorAll('[data-module]').forEach(el => el.classList.toggle('active', el.dataset.module === m));
   document.querySelectorAll('[data-sub]').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('[data-scenario]').forEach(el => el.classList.remove('active'));
-
   document.getElementById('submoduleRow').classList.toggle('visible', m === 'III');
   document.getElementById('scenarioRow').classList.toggle('visible', m === 'IV');
   updateStatus();
@@ -255,15 +277,12 @@ function updateStatus() {
   const status = document.getElementById('status');
   let ready = state.level && state.module;
   if (state.module === 'III' && !state.sub) ready = false;
-
+  if (state.module === 'IV' && !state.scenario) ready = false;
   btn.disabled = !ready;
-  if (!state.level || !state.module) {
-    status.textContent = 'Оберіть рівень і модуль';
-  } else if (state.module === 'III' && !state.sub) {
-    status.textContent = 'Оберіть режим для Модуля III';
-  } else {
-    status.textContent = buildConfigString() + ' — готово до запуску';
-  }
+  if (!state.level || !state.module) status.textContent = 'Оберіть рівень і модуль';
+  else if (state.module === 'III' && !state.sub) status.textContent = 'Оберіть режим для Модуля III';
+  else if (state.module === 'IV' && !state.scenario) status.textContent = 'Оберіть сценарій для Модуля IV';
+  else status.textContent = buildConfigString() + ' — готово до запуску';
 }
 
 function buildConfigString() {
@@ -273,24 +292,14 @@ function buildConfigString() {
   return cfg;
 }
 
-// --- ЛОГІКА СИМУЛЯЦІЇ (ЧАТУ) ---
 async function startSimulation() {
   const config = buildConfigString();
-  
-  // Перемикання екранів
   document.getElementById('setup-view').style.display = 'none';
   document.getElementById('chat-view').style.display = 'flex';
   document.getElementById('active-config-display').textContent = `Конфігурація: ${config}`;
   
-  addMessageToUI("Встановлення захищеного з'єднання з симулятором...", 'system');
-  
-  // Додаємо конфігурацію як перше приховане повідомлення від користувача,
-  // щоб модель одразу видала першу репліку клієнта.
-  chatHistory.push({
-    role: "user",
-    parts: [{ text: config }]
-  });
-
+  addMessageToUI("Встановлення з'єднання з Агентом А...", 'system');
+  chatHistory.push({ role: "user", parts: [{ text: `Конфігурація: ${config}. Починай сесію. Видай першу репліку.` }] });
   await fetchAIResponse();
 }
 
@@ -303,25 +312,70 @@ function handleInput(e) {
 
 async function sendMessage(overrideText = null) {
   if (isWaitingForResponse) return;
-  
   const inputEl = document.getElementById('message-input');
   const text = overrideText || inputEl.value.trim();
-  
   if (!text) return;
   
   inputEl.value = '';
-  inputEl.style.height = 'auto'; // Скидання висоти
+  inputEl.style.height = 'auto'; 
   
   addMessageToUI(text, 'user');
   chatHistory.push({ role: "user", parts: [{ text: text }] });
-  
   await fetchAIResponse();
 }
 
+function retryLastMessage() {
+  if (!lastFailedUserText || isWaitingForResponse) return;
+  chatHistory.push({ role: "user", parts: [{ text: lastFailedUserText }] });
+  lastFailedUserText = null;
+  fetchAIResponse();
+}
+
 function endSession() {
-  if (confirm("Завершити симуляцію та викликати Супервізора?")) {
+  if (confirm("Зупинити симуляцію та викликати Супервізора?")) {
     sendMessage("STOP_SESSION");
   }
+}
+
+// ВИПРАВЛЕННЯ 4: витягуємо текст із відповіді захищено — без падіння,
+// якщо candidates порожні, відповідь заблоковано фільтром або обрізано лімітом.
+function extractResponseText(data) {
+  if (data.promptFeedback && data.promptFeedback.blockReason) {
+    throw new Error('PROMPT_BLOCKED:' + data.promptFeedback.blockReason);
+  }
+  const cand = data.candidates && data.candidates[0];
+  if (!cand) throw new Error('EMPTY_CANDIDATES');
+  let text = '';
+  if (cand.content && Array.isArray(cand.content.parts)) {
+    text = cand.content.parts
+      .filter(p => typeof p.text === 'string' && !p.thought)
+      .map(p => p.text)
+      .join('\n')
+      .trim();
+  }
+  if (!text) {
+    if (cand.finishReason === 'SAFETY') throw new Error('RESPONSE_BLOCKED_SAFETY');
+    if (cand.finishReason === 'MAX_TOKENS') throw new Error('MAX_TOKENS_EMPTY');
+    throw new Error('EMPTY_RESPONSE:' + (cand.finishReason || 'UNKNOWN'));
+  }
+  return text;
+}
+
+function errorToUserMessage(error) {
+  const msg = error.message || '';
+  if (error.name === 'AbortError') return 'Сервер не відповів за ' + (REQUEST_TIMEOUT_MS / 1000) + ' с. Спробуйте ще раз.';
+  if (msg.startsWith('HTTP_429')) return 'Перевищено ліміт запитів API Gemini. Зачекайте 1–2 хвилини.';
+  if (msg.startsWith('HTTP_400')) return 'Некоректний запит (400). Можлива проблема з форматом ключа або задовга історія.';
+  if (msg.startsWith('HTTP_401') || msg.startsWith('HTTP_403')) return 'Помилка авторизації (401/403). Перевірте валідність API-ключа та його обмеження в Google Cloud.';
+  if (msg.startsWith('HTTP_404')) return 'Модель не знайдено (404). Перевірте назву моделі в конфігурації.';
+  if (msg.startsWith('HTTP_5')) return 'Тимчасова помилка на боці Google. Повторіть спробу.';
+  if (msg.startsWith('PROXY_ERROR:')) return msg.substring('PROXY_ERROR:'.length);
+  if (msg.startsWith('PROMPT_BLOCKED')) return 'Запит заблоковано фільтром безпеки Gemini (' + msg.split(':')[1] + '). Переформулюйте репліку.';
+  if (msg === 'RESPONSE_BLOCKED_SAFETY') return 'Відповідь моделі заблоковано фільтром безпеки Gemini. Повторіть або переформулюйте.';
+  if (msg === 'MAX_TOKENS_EMPTY') return 'Модель вичерпала ліміт токенів без тексту. Повторіть спробу.';
+  if (msg.startsWith('EMPTY')) return 'Модель повернула порожню відповідь. Повторіть спробу.';
+  if (error instanceof TypeError) return 'Немає з\'єднання з мережею або запит заблоковано (перевірте інтернет/VPN).';
+  return 'Невідома помилка: ' + msg.substring(0, 120);
 }
 
 async function fetchAIResponse() {
@@ -334,31 +388,53 @@ async function fetchAIResponse() {
     contents: chatHistory,
     generationConfig: {
       temperature: 0.7,
-      maxOutputTokens: 1024
-    }
+      maxOutputTokens: 2048,
+      // ВИПРАВЛЕННЯ 5: вимикаємо режим "мислення" — прибирає затримки
+      // й порожні відповіді (актуально для gemini-2.5-flash).
+      thinkingConfig: { thinkingBudget: 0 }
+    },
+    // ВИПРАВЛЕННЯ 6: сценарії з суїцидальним ризиком/травмою регулярно
+    // тригерили стандартні фільтри → порожня відповідь → "падіння".
+    // Для професійного навчального інструмента послаблюємо пороги.
+    safetySettings: [
+      { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_ONLY_HIGH" },
+      { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_ONLY_HIGH" },
+      { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_ONLY_HIGH" },
+      { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_ONLY_HIGH" }
+    ]
   };
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
     const response = await fetch(API_URL, {
       method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        'X-goog-api-key': API_KEY
-      },
-      body: JSON.stringify(payload)
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal
     });
 
     if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`API Error: ${response.status} ${errText}`);
+      let details = '';
+      try { details = await response.text(); } catch (_) {}
+      console.error('API HTTP error:', response.status, details);
+      // Наша ж Netlify Function могла повернути власну помилку (напр. ключ не налаштовано) —
+      // її текст зрозуміліший за загальний "HTTP_500".
+      let ownMessage = '';
+      try {
+        const parsed = JSON.parse(details);
+        if (parsed && parsed.error) ownMessage = parsed.error;
+      } catch (_) {}
+      throw new Error(ownMessage ? 'PROXY_ERROR:' + ownMessage : 'HTTP_' + response.status);
     }
 
     const data = await response.json();
-    const aiText = data.candidates[0].content.parts[0].text;
+    const aiText = extractResponseText(data);
     
     chatHistory.push({ role: "model", parts: [{ text: aiText }] });
+    lastFailedUserText = null;
     
-    // Якщо це перша відповідь симулятора, прибираємо системне повідомлення про ініціалізацію
     const chatContainer = document.getElementById('chat-messages');
     if (chatContainer.querySelector('.message.system') && chatHistory.length === 2) {
       chatContainer.innerHTML = '';
@@ -367,19 +443,35 @@ async function fetchAIResponse() {
     addMessageToUI(aiText, 'model');
 
   } catch (error) {
-    console.error(error);
-    addMessageToUI(`Помилка з'єднання: Перевірте конфігурацію API.`, 'system');
-    
-    // Видаляємо останнє повідомлення юзера з історії, щоб можна було повторити спробу
-    chatHistory.pop(); 
+    console.error("API Error:", error);
+    // Знімаємо невдалу репліку з історії, але зберігаємо її для кнопки "Повторити"
+    const failed = chatHistory.pop();
+    if (failed && failed.role === 'user' && failed.parts && failed.parts[0]) {
+      lastFailedUserText = failed.parts[0].text;
+    }
+    addErrorWithRetry('⚠️ ' + errorToUserMessage(error));
   } finally {
+    clearTimeout(timeoutId);
     isWaitingForResponse = false;
     document.getElementById('send-btn').disabled = false;
     document.getElementById('typing-indicator').style.display = 'none';
-    
-    // Фокус назад на інпут
-    document.getElementById('message-input').focus();
   }
+}
+
+function addErrorWithRetry(text) {
+  const container = document.getElementById('chat-messages');
+  const msgDiv = document.createElement('div');
+  msgDiv.className = 'message system';
+  msgDiv.textContent = text;
+  if (lastFailedUserText) {
+    const btn = document.createElement('button');
+    btn.className = 'btn-retry';
+    btn.textContent = '⟳ Повторити';
+    btn.onclick = () => { msgDiv.remove(); retryLastMessage(); };
+    msgDiv.appendChild(btn);
+  }
+  container.appendChild(msgDiv);
+  setTimeout(() => { container.scrollTop = container.scrollHeight; }, 50);
 }
 
 function addMessageToUI(text, sender) {
@@ -388,21 +480,24 @@ function addMessageToUI(text, sender) {
   msgDiv.className = `message ${sender}`;
   msgDiv.textContent = text;
   container.appendChild(msgDiv);
-  container.scrollTop = container.scrollHeight;
+  
+  setTimeout(() => {
+    container.scrollTop = container.scrollHeight;
+  }, 50);
 }
 
-// Авторозширення текстового поля
+// ВИПРАВЛЕННЯ 7: авторозмір textarea без встановлення висоти,
+// поки елемент прихований (scrollHeight = 0 → висота "0px").
 const tx = document.getElementById('message-input');
-tx.setAttribute('style', 'height:' + (tx.scrollHeight) + 'px;overflow-y:hidden;');
 tx.addEventListener("input", OnInput, false);
 
 function OnInput() {
   this.style.height = 'auto';
   this.style.height = (this.scrollHeight) + 'px';
-  if(this.scrollHeight > 150) {
-      this.style.overflowY = 'auto';
+  if (this.scrollHeight > 100) {
+    this.style.overflowY = 'auto';
   } else {
-      this.style.overflowY = 'hidden';
+    this.style.overflowY = 'hidden';
   }
 }
 </script>
